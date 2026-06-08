@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DecodeLabs — Project 4</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #f0f4f8;
+      color: #333;
+    }
+
+    header {
+      background: #2d6a4f;
+      color: white;
+      padding: 20px 40px;
+      font-size: 22px;
+      font-weight: bold;
+    }
+
+    .container {
+      max-width: 900px;
+      margin: 40px auto;
+      padding: 0 20px;
+    }
+
+    /* FORM CARD */
+    .card {
+      background: white;
+      border-radius: 12px;
+      padding: 30px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+      margin-bottom: 30px;
+    }
+
+    .card h2 {
+      margin-bottom: 20px;
+      color: #2d6a4f;
+    }
+
+    .form-group {
+      margin-bottom: 15px;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 6px;
+      font-weight: 600;
+      font-size: 14px;
+    }
+
+    input {
+      width: 100%;
+      padding: 10px 14px;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      font-size: 15px;
+      outline: none;
+      transition: border 0.2s;
+    }
+
+    input:focus { border-color: #2d6a4f; }
+
+    button {
+      background: #2d6a4f;
+      color: white;
+      border: none;
+      padding: 12px 28px;
+      border-radius: 8px;
+      font-size: 15px;
+      cursor: pointer;
+      margin-top: 10px;
+      transition: background 0.2s;
+    }
+
+    button:hover { background: #1b4332; }
+
+    /* MESSAGE */
+    .message {
+      padding: 12px 16px;
+      border-radius: 8px;
+      margin-top: 15px;
+      font-size: 14px;
+      display: none;
+    }
+
+    .message.success { background: #d8f3dc; color: #1b4332; display: block; }
+    .message.error   { background: #ffe0e0; color: #c0392b; display: block; }
+
+    /* USERS LIST */
+    .users-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+
+    .users-header h2 { color: #2d6a4f; }
+
+    #refreshBtn {
+      background: #52b788;
+      padding: 8px 18px;
+      font-size: 13px;
+    }
+
+    .user-card {
+      background: #f8f9fa;
+      border: 1px solid #e0e0e0;
+      border-radius: 10px;
+      padding: 16px 20px;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .user-info h3 { font-size: 16px; color: #2d6a4f; }
+    .user-info p  { font-size: 13px; color: #666; margin-top: 3px; }
+
+    .delete-btn {
+      background: #e74c3c;
+      padding: 7px 14px;
+      font-size: 13px;
+      margin-top: 0;
+    }
+
+    .delete-btn:hover { background: #c0392b; }
+
+    #usersList p {
+      color: #888;
+      text-align: center;
+      padding: 20px;
+    }
+
+    .count-badge {
+      background: #2d6a4f;
+      color: white;
+      padding: 3px 10px;
+      border-radius: 20px;
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+
+  <header>🌿 DecodeLabs — Full Stack Project 4</header>
+
+  <div class="container">
+
+    <!-- ADD USER FORM -->
+    <div class="card">
+      <h2>➕ Naya User Banao</h2>
+
+      <div class="form-group">
+        <label>Naam</label>
+        <input type="text" id="name" placeholder="Jaise: Ahmed Ali">
+      </div>
+
+      <div class="form-group">
+        <label>Email</label>
+        <input type="email" id="email" placeholder="Jaise: ahmed@gmail.com">
+      </div>
+
+      <div class="form-group">
+        <label>Age</label>
+        <input type="number" id="age" placeholder="Jaise: 22">
+      </div>
+
+      <button onclick="addUser()">User Add Karo</button>
+
+      <div class="message" id="formMessage"></div>
+    </div>
+
+    <!-- USERS LIST -->
+    <div class="card">
+      <div class="users-header">
+        <h2>👥 Sare Users <span class="count-badge" id="userCount">0</span></h2>
+        <button id="refreshBtn" onclick="loadUsers()">🔄 Refresh</button>
+      </div>
+      <div id="usersList">
+        <p>Loading...</p>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    const API = 'http://localhost:3000';
+
+    // ========================
+    // LOAD ALL USERS (GET)
+    // ========================
+    async function loadUsers() {
+      try {
+        const res = await fetch(`${API}/users`);
+        const data = await res.json();
+
+        document.getElementById('userCount').textContent = data.count;
+        const list = document.getElementById('usersList');
+
+        if (data.count === 0) {
+          list.innerHTML = '<p>Koi user nahi mila — upar se add karo!</p>';
+          return;
+        }
+
+        list.innerHTML = data.data.map(user => `
+          <div class="user-card">
+            <div class="user-info">
+              <h3>${user.name}</h3>
+              <p>📧 ${user.email} &nbsp;|&nbsp; 🎂 Age: ${user.age}</p>
+            </div>
+            <button class="delete-btn" onclick="deleteUser('${user._id}')">🗑️ Delete</button>
+          </div>
+        `).join('');
+
+      } catch (err) {
+        document.getElementById('usersList').innerHTML =
+          '<p style="color:red">❌ Server se connect nahi ho saka — server chala raha hai?</p>';
+      }
+    }
+
+    // ========================
+    // ADD USER (POST)
+    // ========================
+    async function addUser() {
+      const name  = document.getElementById('name').value.trim();
+      const email = document.getElementById('email').value.trim();
+      const age   = parseInt(document.getElementById('age').value);
+      const msg   = document.getElementById('formMessage');
+
+      // Basic frontend validation
+      if (!name || !email || !age) {
+        showMessage(msg, 'error', '⚠️ Sare fields bharein!');
+        return;
+      }
+
+      try {
+        const res = await fetch(`${API}/users`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name, email, age })
+        });
+
+        const data = await res.json();
+
+        if (res.ok) {
+          showMessage(msg, 'success', `✅ ${data.message}`);
+          // Form clear karo
+          document.getElementById('name').value  = '';
+          document.getElementById('email').value = '';
+          document.getElementById('age').value   = '';
+          // List refresh karo
+          loadUsers();
+        } else {
+          showMessage(msg, 'error', `❌ ${data.message}`);
+        }
+
+      } catch (err) {
+        showMessage(msg, 'error', '❌ Server se connect nahi ho saka!');
+      }
+    }
+
+    // ========================
+    // DELETE USER
+    // ========================
+    async function deleteUser(id) {
+      if (!confirm('Kya aap sach mein delete karna chahte hain?')) return;
+
+      try {
+        const res  = await fetch(`${API}/users/${id}`, { method: 'DELETE' });
+        const data = await res.json();
+
+        if (res.ok) {
+          loadUsers(); // List refresh karo
+        } else {
+          alert('Delete nahi hua: ' + data.message);
+        }
+      } catch (err) {
+        alert('Server error!');
+      }
+    }
+
+    // ========================
+    // HELPER: Message dikhao
+    // ========================
+    function showMessage(el, type, text) {
+      el.className = `message ${type}`;
+      el.textContent = text;
+      setTimeout(() => { el.className = 'message'; }, 4000);
+    }
+
+    // Page load hone pe users load karo
+    loadUsers();
+  </script>
+
+</body>
+</html>
